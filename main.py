@@ -71,6 +71,13 @@ def start_rent_date(h):
     return time.strftime('%Y-%m-%d', time.localtime(ms / 1000)) if ms else '-'
 
 
+def is_old_rent(h):
+    """起租日期早于一年前。"""
+    if not h.get('emoveInDate'):
+        return False
+    return h['emoveInDate'] / 1000 < time.time() - 365 * 86400
+
+
 def build_report(houses):
     """按 所属区域 → 小区 → 户型 → 房源 聚合。"""
     estates = defaultdict(list)
@@ -235,7 +242,8 @@ def check_once():
     houses = [h for h in fetch_houses()
               if float(h['area'] or 0) >= min_area
               and h['project']['name'] not in estate_blacklist
-              and not is_first_floor(h)]
+              and not is_first_floor(h)
+              and not is_old_rent(h)]
     report = build_report(houses)
     log('符合条件房源 %d 套' % len(houses))
     for attempt in range(3):
